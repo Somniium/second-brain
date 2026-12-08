@@ -1,0 +1,16 @@
+# Your companion's personality, memory and conversation
+persona.json
+companion-chat.json
+companion-memory.json
+companion-story.json
+companion-reminders.json
+companion-permissions.json
+
+# Chat histories and data exports
+imports/*
+!imports/README.txt
+
+# Installed and generated files
+pet/node_modules/
+*.log
+*.part

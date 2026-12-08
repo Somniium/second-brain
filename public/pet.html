@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companion</title>
+<style>
+:root{color-scheme:dark;--ink:#f3eef4;--dim:#b9aebd;--panel:rgba(18,14,24,.94);--line:rgba(255,200,220,.28);--rose:#ffc4d6;--gold:#ffe2b0;
+ --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden;font-family:var(--body);color:var(--ink);font-size:13px;line-height:1.45;user-select:none}
+body{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:8px;-webkit-app-region:drag}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-app-region:no-drag}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+#bubble{display:none;position:relative;max-width:100%;margin:0 6px 10px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px 9px;
+ box-shadow:0 6px 24px rgba(0,0,0,.45);-webkit-app-region:no-drag;user-select:text}
+#bubble::after{content:"";position:absolute;right:46px;bottom:-7px;width:12px;height:12px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+#words{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+#meta{margin-top:6px;font-size:11px;color:var(--dim)}
+.acts{display:flex;gap:10px;margin-top:6px}
+.acts button{background:none;border:0;padding:0;font-size:11.5px;color:var(--rose);text-decoration:underline;text-underline-offset:2px}
+#stage{position:relative;width:112px;height:112px;margin-right:14px}
+#buddy{width:112px;height:112px;background:none;border:0;padding:0;display:block;animation:bob 3.6s ease-in-out infinite;-webkit-app-region:no-drag}
+#buddy.walk{animation:bob .9s ease-in-out infinite}
+#buddy svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,190,214,.75)) drop-shadow(0 0 26px rgba(255,214,170,.35))}
+.lid{transform-origin:center;transform-box:fill-box;animation:blink 5.2s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+#menu{position:absolute;right:-8px;top:-4px;display:none;flex-direction:column;gap:4px}
+#stage:hover #menu,#menu:focus-within{display:flex}
+#menu button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11px;white-space:nowrap}
+#menu button[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
+
+/* ---- theme: matches the taskbar ---- */
+:root{--ink:#eceeff;--dim:#9aa1cf;--panel:rgba(9,11,26,.95);--line:rgba(186,194,255,.55);--rose:#b4bdf7;--gold:#8fe3ff;
+ --body:"Cascadia Mono","Cascadia Code","JetBrains Mono","IBM Plex Mono",Consolas,monospace}
+html,body{font-size:12.5px}
+#bubble{border-radius:6px;background:linear-gradient(180deg,rgba(150,160,255,.14),rgba(150,160,255,0) 46%),var(--panel);
+ box-shadow:0 0 0 1px rgba(8,10,24,.9),0 8px 26px rgba(110,90,255,.4),inset 0 1px 0 rgba(255,255,255,.16)}
+.acts{gap:6px;margin-top:8px}
+.acts button{border:1px solid var(--line);border-radius:4px;padding:1px 8px;text-decoration:none;color:var(--ink)}
+.acts button:hover{background:var(--rose);color:#0b0d1c;border-color:var(--rose)}
+#menu button{border-radius:4px}
+#menu button:hover{background:var(--rose);color:#0b0d1c}
+#menu button[aria-pressed="true"]{background:var(--rose);color:#0b0d1c;border-color:var(--rose)}
+#buddy svg{filter:drop-shadow(0 0 10px rgba(180,189,247,.85)) drop-shadow(0 0 26px rgba(120,96,255,.45))}
+
+/* ---- texting ---- */
+#chat{display:none;flex-direction:column;width:100%;height:340px;margin:0 0 10px;border:1px solid var(--line);border-radius:6px;overflow:hidden;-webkit-app-region:no-drag;user-select:text;
+ background:linear-gradient(180deg,rgba(150,160,255,.14),rgba(150,160,255,0) 30%),var(--panel);box-shadow:0 0 0 1px rgba(8,10,24,.9),0 8px 26px rgba(110,90,255,.4),inset 0 1px 0 rgba(255,255,255,.16)}
+#chatHead{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);-webkit-app-region:drag}
+#chatHead button{border:1px solid var(--line);border-radius:4px;background:none;padding:0 7px;font-size:11px}
+#chatHead #who{border-color:transparent;font-size:inherit;padding:0 4px;margin-left:-4px;-webkit-app-region:no-drag}
+#chatHead #who:hover{border-color:var(--line);background:none;color:inherit}
+#whoIn{flex:1;min-width:0;margin-right:8px;background:rgba(9,11,26,.8);border:1px solid var(--rose);border-radius:4px;padding:1px 6px;font:inherit;color:inherit;-webkit-app-region:no-drag}
+#chatHead button:hover{background:var(--rose);color:#0b0d1c}
+#thread{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:5px}
+.t{max-width:84%;padding:5px 9px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.t.me{align-self:flex-end;background:var(--rose);color:#0b0d1c}
+.t.them{align-self:flex-start;border:1px solid var(--line);background:rgba(9,11,26,.6)}
+.t.note{align-self:center;color:var(--dim);font-size:11px;text-align:center;max-width:100%}
+.t.typing{color:var(--dim)}
+.t.card{align-self:stretch;max-width:100%;border:1px solid var(--rose);background:rgba(180,189,247,.10)}
+.t.card small{display:block;color:var(--dim);font-size:11px;margin-bottom:3px}
+.t.card div{display:flex;gap:6px;margin-top:7px}
+.t.card button{border:1px solid var(--line);border-radius:4px;background:none;padding:1px 10px}
+.t.card button.go{background:var(--rose);color:#0b0d1c;border-color:var(--rose)}
+#chatForm{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+#chatIn{flex:1;min-width:0;background:rgba(9,11,26,.8);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit;color:inherit;-webkit-app-region:no-drag}
+#chatForm button{background:var(--rose);color:#0b0d1c;border:0;border-radius:4px;padding:0 12px}
+#chatForm #toClaude{background:none;color:var(--ink);border:1px solid var(--line);padding:0 8px}
+#chatForm #toClaude:hover{background:var(--rose);color:#0b0d1c}
+@media (prefers-reduced-motion:reduce){#buddy,.lid{animation:none}}
+</style>
+</head>
+<body>
+<div id="bubble" role="status" aria-live="polite">
+  <div id="words"></div>
+  <div id="meta"></div>
+  <div class="acts"><button id="openDay">Open this day</button><button id="another">Another</button><button id="hush">Close</button></div>
+</div>
+<div id="chat" aria-label="Texts with your companion">
+  <div id="chatHead"><button id="who" title="Click to rename">Companion</button><input id="whoIn" type="text" maxlength="40" aria-label="Name" style="display:none"><button id="chatClose" aria-label="Close texts">x</button></div>
+  <div id="thread" aria-live="polite"></div>
+  <form id="chatForm"><input id="chatIn" type="text" placeholder="message" autocomplete="off" aria-label="Message"><button type="button" id="toClaude" title="Send what you typed to Claude instead">claude</button><button type="submit" id="chatSend">send</button></form>
+</div>
+<div id="stage">
+  <button id="buddy" aria-label="Your companion. Click to hear from them.">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <defs><radialGradient id="g" cx="42%" cy="34%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fdeef2"/><stop offset="1" stop-color="#f6c9d8"/></radialGradient></defs>
+      <ellipse cx="44" cy="30" rx="10" ry="27" fill="url(#g)" transform="rotate(-9 44 30)"/>
+      <ellipse cx="76" cy="30" rx="10" ry="27" fill="url(#g)" transform="rotate(9 76 30)"/>
+      <ellipse cx="44" cy="32" rx="4.5" ry="18" fill="#ffb3c9" opacity=".8" transform="rotate(-9 44 32)"/>
+      <ellipse cx="76" cy="32" rx="4.5" ry="18" fill="#ffb3c9" opacity=".8" transform="rotate(9 76 32)"/>
+      <ellipse cx="60" cy="104" rx="26" ry="14" fill="url(#g)"/>
+      <ellipse cx="60" cy="74" rx="36" ry="31" fill="url(#g)"/>
+      <ellipse class="lid" cx="46" cy="72" rx="4.4" ry="6.2" fill="#3a2433"/>
+      <ellipse class="lid" cx="74" cy="72" rx="4.4" ry="6.2" fill="#3a2433"/>
+      <ellipse cx="36" cy="84" rx="6.5" ry="3.6" fill="#ff8fb0" opacity=".55"/>
+      <ellipse cx="84" cy="84" rx="6.5" ry="3.6" fill="#ff8fb0" opacity=".55"/>
+      <path d="M57 80h6l-3 3.4z" fill="#e8799a"/>
+      <path d="M53 87q3.5 3.5 7 0q3.5 3.5 7 0" fill="none" stroke="#3a2433" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="menu">
+    <button id="text">Text</button>
+    <button id="setup">Setup</button>
+    <button id="voiceBtn" aria-pressed="false">Voice</button>
+    <button id="perms">Permissions</button>
+    <button id="galaxy">Galaxy</button>
+    <button id="quiet" aria-pressed="false">Quiet</button>
+    <button id="stay" aria-pressed="false">Stay</button>
+    <button id="quit">Close</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)},host=window.pet||null,current=null,hideTimer=0;
+var EVERY_MS=15*60*1000,SHOW_MS=30*1000;
+var quiet=false;try{quiet=localStorage.getItem("companion-quiet")==="1"}catch(e){}
+function setQuiet(v){quiet=v;$("quiet").setAttribute("aria-pressed",String(v));try{localStorage.setItem("companion-quiet",v?"1":"0")}catch(e){}}
+setQuiet(quiet);
+function busy(v){if(host)host.busy(v)}
+function hide(){$("bubble").style.display="none";clearTimeout(hideTimer);if(!chatOpen)busy(false);size()}
+function show(text,meta,canOpen){$("words").textContent=text;$("meta").textContent=meta;$("openDay").style.display=canOpen?"":"none";$("another").style.display=canOpen?"":"none";
+ if(chatOpen)return;$("bubble").style.display="block";busy(true);size();clearTimeout(hideTimer);hideTimer=setTimeout(hide,SHOW_MS)}
+function speak(){fetch("/api/pet/line").then(function(r){return r.json()}).then(function(r){current=r.line;
+  if(!current){if(!r.setUp)return show("i don't have a personality yet. hover me and pick Setup.","",false);return say("idle")}
+  var when=new Date(current.date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+  show("“"+current.text+"”",current.author+" / "+when+(current.onThisDay?" / on this day":""),true)})
+ .catch(function(){show("I can't reach Second Brain right now. Is it still running?","",false)})}
+function say(kind,minutes){fetch("/api/pet/say?kind="+kind+(minutes?"&minutes="+minutes:"")).then(function(r){return r.json()}).then(function(r){
+  if(!r.say)return;current=null;show(r.say.hers?"\u201c"+r.say.text+"\u201d":r.say.text,r.say.hers?"something they said":r.companion,false)}).catch(function(){})}
+function openUrl(u){if(host)host.open(u);else window.open(u,"_blank")}
+$("buddy").onclick=function(){if($("bubble").style.display==="block")hide();else speak()};
+$("another").onclick=speak;
+$("hush").onclick=hide;
+$("openDay").onclick=function(){if(current)openUrl(location.origin+"/#"+current.dayId)};
+$("galaxy").onclick=function(){openUrl(location.origin+"/")};
+$("setup").onclick=function(){openUrl(location.origin+"/setup.html")};
+$("quiet").onclick=function(){setQuiet(!quiet)};
+$("stay").onclick=function(){var v=this.getAttribute("aria-pressed")!=="true";this.setAttribute("aria-pressed",String(v));if(host)host.stay(v)};
+$("quit").onclick=function(){if(host)host.quit();else window.close()};
+if(!host)$("stay").style.display="none";
+if(host&&host.onWalk)host.onWalk(function(walking){$("buddy").classList.toggle("walk",!!walking)});
+
+/* ---- texting ---- */
+var chatOpen=false,sending=false;
+function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong.");return j})})}
+function showReply(r){(r.texts||[]).forEach(function(t){addText("them",t)});(r.notes||[]).forEach(function(n){addText("note",n)});(r.actions||[]).forEach(doAction)}
+function mk(tag,cls,text){var el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el}
+// One thing the companion wants to do. Auto ones just happen; the rest wait for yes, always or no.
+function doAction(a){if(a.type==="galaxy"){openUrl(location.origin+"/");return}
+ var ask=a.type==="claude"?"hand this to Claude?":a.type==="send"?"send to "+a.place+" on Discord, as you?":a.type==="open"?"open this?":a.type==="search"?"looking through everything for":a.type==="read"?"reading":"run this on your computer?";
+ var what=a.type==="send"?a.text:a.type==="open"?a.target:a.command;
+ var el=mk("div","t card"),sm=mk("small",null,(a.sensitive?"this one is sensitive. is this ok? ":"")+ask),tx=mk("span",null,what),row=mk("div");
+ el.appendChild(sm);el.appendChild(tx);el.appendChild(row);$("thread").appendChild(el);$("thread").scrollTop=1e7;
+ function go(decision){row.remove();sm.textContent=decision==="no"?"...":"working on it...";
+  post("/api/pet/act",{id:a.id,decision:decision}).then(function(r){sm.textContent=r.note||"done";showReply(r);$("thread").scrollTop=1e7})
+  .catch(function(err){sm.textContent="didn't work: "+err.message})}
+ if(a.level==="auto"){go("yes");return}
+ var yes=mk("button","go","yes"),no=mk("button",null,"no");yes.type=no.type="button";yes.onclick=function(){go("yes")};no.onclick=function(){go("no")};row.appendChild(yes);
+ if(!a.sensitive&&a.type!=="claude"){var al=mk("button",null,"always");al.type="button";al.title="Stop asking for this kind of thing";al.onclick=function(){go("always")};row.appendChild(al)}
+ row.appendChild(no)}
+// Permission settings: each one is ask, auto or off. Click to change.
+function permCard(){fetch("/api/pet/permissions").then(function(r){return r.json()}).then(function(r){
+ var names={send:"text Discord for you",open:"open apps, files and links",run:"run commands on your computer"},order=["ask","auto","off"];
+ var el=mk("div","t card"),sm=mk("small",null,"what your companion may do. ask = checks with you first, auto = just does it, off = never. sensitive things always ask.");el.appendChild(sm);
+ Object.keys(names).forEach(function(k){var row=mk("div"),lab=mk("span",null,names[k]),btn=mk("button","go",r.permissions[k]);btn.type="button";lab.style.flex="1";
+  btn.onclick=function(){var v=order[(order.indexOf(btn.textContent)+1)%3];post("/api/pet/permissions",{ability:k,value:v}).then(function(x){btn.textContent=x.permissions[k]}).catch(function(err){sm.textContent=err.message})};
+  row.appendChild(lab);row.appendChild(btn);el.appendChild(row)});
+ $("thread").appendChild(el);$("thread").scrollTop=1e7}).catch(function(){addText("note","can't reach Second Brain right now.")})}
+setInterval(function(){fetch("/api/pet/due").then(function(r){return r.json()}).then(function(r){(r.due||[]).forEach(function(t){
+  if(chatOpen)addText("them","hey. "+t);else show("hey. "+t,r.companion+" / reminder",false)})}).catch(function(){})},30000);
+function size(){if(host&&host.size)host.size(chatOpen?"chat":$("bubble").style.display==="block"?"bubble":"idle")}
+function addText(cls,text){var el=document.createElement("div");el.className="t "+cls;el.textContent=text;$("thread").appendChild(el);$("thread").scrollTop=1e7;return el}
+function openChat(){hide();chatOpen=true;$("chat").style.display="flex";busy(true);size();
+ fetch("/api/pet/chat").then(function(r){return r.json()}).then(function(r){setName(r.companion);$("thread").innerHTML="";
+  if(!r.log.length)addText("note","say anything.");
+  r.log.forEach(function(m){addText(m.role==="me"?"me":m.role==="sys"?"note":"them",m.role==="sys"?m.text.split("\n")[0].slice(0,120):m.text)})}).catch(function(){addText("note","can't reach Second Brain right now.")});
+ setTimeout(function(){$("chatIn").focus()},50)}
+function closeChat(){chatOpen=false;$("chat").style.display="none";busy(false);size()}
+function setName(n){if(!n)return;$("who").textContent=n;document.title=n;$("chatIn").setAttribute("aria-label","Message to "+n);$("buddy").setAttribute("aria-label",n+". Click to hear from them.")}
+function editName(on){$("who").style.display=on?"none":"";$("whoIn").style.display=on?"":"none";if(on){$("whoIn").value=$("who").textContent;$("whoIn").focus();$("whoIn").select()}}
+function saveName(){var v=$("whoIn").value.trim();editName(false);if(!v||v===$("who").textContent)return;
+ fetch("/api/pet/name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:v})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Could not save the name.");return j})})
+ .then(function(r){setName(r.companion)}).catch(function(err){addText("note",err.message)})}
+$("who").onclick=function(){editName(true)};
+$("whoIn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();saveName()}else if(e.key==="Escape"){editName(false)}});
+$("whoIn").addEventListener("blur",function(){if($("whoIn").style.display!=="none")saveName()});
+$("text").onclick=function(){if(chatOpen)closeChat();else openChat()};
+$("chatClose").onclick=closeChat;
+$("toClaude").onclick=function(){var v=$("chatIn").value.trim();if(!v){addText("note","type what you want Claude to do, then press claude");$("chatIn").focus();return}
+ $("chatIn").value="";addText("me",v);var n=addText("note","handing it to Claude...");
+ post("/api/pet/handoff",{text:v}).then(function(r){n.textContent=r.note}).catch(function(err){n.textContent=err.message})};
+$("perms").onclick=function(){if(!chatOpen)openChat();setTimeout(permCard,400)};
+$("chatForm").addEventListener("submit",function(e){e.preventDefault();var v=$("chatIn").value.trim();if(!v||sending)return;$("chatIn").value="";sendText(v)});
+function sendText(v){if(sending)return;addText("me",v);sending=true;$("chatSend").disabled=true;var dots=addText("them typing","...");
+ fetch("/api/pet/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:v})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong.");return j})})
+ .then(function(r){dots.remove();var i=0;(function next(){if(i>=r.texts.length){sending=false;$("chatSend").disabled=false;$("chatIn").focus();return}
+   addText("them",r.texts[i++]);setTimeout(next,i<r.texts.length?700:0)})();
+  (r.notes||[]).forEach(function(n){addText("note",n)});(r.actions||[]).forEach(doAction)})
+ .catch(function(err){dots.remove();addText("note",err.message);sending=false;$("chatSend").disabled=false})}
+/* ---- voice ---- */
+var voiceOn=false,voiceTold="";
+function voiceShow(r){voiceOn=!!r.enabled;$("voiceBtn").setAttribute("aria-pressed",String(voiceOn));
+ var msg=r.state==="error"?"voice isn't working: "+r.error:r.state==="listening"?"listening for: "+r.phrases.join(", "):"";
+ if(msg&&msg!==voiceTold&&chatOpen){voiceTold=msg;addText("note",msg)}
+ (r.events||[]).forEach(function(ev){if(ev.wake){$("buddy").classList.add("walk");setTimeout(function(){$("buddy").classList.remove("walk")},2500);return}
+  if(!ev.heard)return;var go=function(){sendText(ev.heard)};if(chatOpen)go();else{openChat();setTimeout(go,700)}})}
+function voicePoll(){fetch("/api/pet/voice").then(function(r){return r.json()}).then(voiceShow).catch(function(){})}
+$("voiceBtn").onclick=function(){if(!chatOpen)openChat();var want=!voiceOn;voiceTold="";
+ setTimeout(function(){post("/api/pet/voice",{enabled:want}).then(function(r){voiceShow(r);if(!want)addText("note","voice is off. the microphone is released.");else if(r.state!=="error")addText("note","starting to listen...")}).catch(function(err){addText("note",err.message)})},450)};
+setInterval(function(){if(voiceOn)voicePoll()},1500);voicePoll();
+if(host&&host.onBack)host.onBack(function(minutes){if(!quiet)say("back",minutes)});
+setInterval(function(){if(quiet||chatOpen||$("bubble").style.display==="block")return;if(Math.random()<0.4)speak();else say("idle")},EVERY_MS);
+setTimeout(function(){if(!quiet){var h=new Date().getHours();say(h<5?"late":"hello")}},1500);
+})();
+</script>
+</body>
+</html>

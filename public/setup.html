@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companion Setup</title>
+<style>
+:root{
+  /* Same night-glass look as the galaxy and the companion window. Layout: one readable column of numbered steps. */
+  color-scheme:dark;
+  --void:#070916;--panel:rgba(14,17,38,.9);--line:rgba(186,194,255,.32);--ink:#eceeff;--dim:#9aa1cf;--accent:#b4bdf7;--good:#8fe3ff;--warn:#ffc58f;
+  --mono:"Cascadia Mono","Cascadia Code","JetBrains Mono","IBM Plex Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--void);color:var(--ink);font-family:var(--mono);font-size:13.5px;line-height:1.55}
+body{background:radial-gradient(70% 50% at 50% 0%,rgba(120,96,255,.18),transparent 70%),var(--void);min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:32px 16px 80px;display:grid;gap:18px}
+h1{font-size:22px;font-weight:500;margin:0;text-wrap:balance}
+.lede{color:var(--dim);margin:4px 0 0;max-width:62ch}
+a{color:var(--good)}
+section{background:linear-gradient(180deg,rgba(150,160,255,.08),transparent 40%),var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:12px;
+  box-shadow:0 0 0 1px rgba(8,10,24,.9),0 10px 30px rgba(60,70,190,.18)}
+h2{font-size:14px;font-weight:500;margin:0;display:flex;gap:10px;align-items:baseline}
+h2 b{color:var(--accent);font-weight:500}
+.hint{color:var(--dim);font-size:12.5px;margin:0;max-width:66ch}
+label{display:grid;gap:5px;font-size:12.5px;color:var(--dim)}
+label>span{color:var(--ink)}
+input[type=text],textarea,select{width:100%;background:rgba(7,9,22,.85);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+.check{display:flex;gap:9px;align-items:flex-start;color:var(--ink)}
+.check input{margin-top:3px}
+details{padding-top:2px}
+summary{cursor:pointer;color:var(--accent)}
+details[open] summary{margin-bottom:10px}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.lines{grid-template-columns:1fr}}
+.lines textarea{min-height:70px}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1px solid var(--line);background:rgba(7,9,22,.85);color:var(--ink);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#0b0d1c;border-color:var(--accent);font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+.imports{display:grid;gap:10px}
+.imp{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:grid;gap:8px}
+.imp small{color:var(--dim)}
+.status{min-height:1.4em;margin:0;font-size:12.5px}
+.status.ok{color:var(--good)}.status.err{color:var(--warn)}
+.bar{position:sticky;bottom:12px;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:rgba(9,11,26,.94)}
+.bar .status{margin-right:auto}
+.note{border-left:2px solid var(--warn);padding:2px 0 2px 10px;color:var(--dim);font-size:12.5px;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Set up your companion</h1>
+    <p class="lede">Give your desktop companion a name and a personality. You can describe someone in your own words, import a real chat history so they text the way that person did, or both. Everything here stays in this folder on your computer.</p>
+  </header>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1"><b>01</b> Names</h2>
+    <div class="row">
+      <label for="user"><span>Your name</span><input id="user" type="text" maxlength="40" autocomplete="off" placeholder="What they call you"></label>
+      <label for="name"><span>Companion's name</span><input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Companion"></label>
+    </div>
+    <label for="aka"><span>Also answers to</span><input id="aka" type="text" maxlength="200" autocomplete="off" placeholder="Nicknames, separated by commas. Voice wake phrases use these too."></label>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2"><b>02</b> Who they are</h2>
+    <label for="who"><span>Who they are to you</span><textarea id="who" maxlength="3000" placeholder="My best friend since middle school. Or: a sarcastic robot librarian I made up."></textarea></label>
+    <label class="check" for="real"><input id="real" type="checkbox"><span>They're based on a real person</span></label>
+    <label for="style"><span>How they text</span><textarea id="style" maxlength="3000" placeholder="all lowercase, no periods, lots of 'lol' and 'wait what'. Short messages, sends three in a row."></textarea></label>
+    <label for="heart"><span>Their personality, and how they feel about you</span><textarea id="heart" maxlength="3000" placeholder="Teasing but loyal. Always asks if I ate. Proud of me and says so."></textarea></label>
+    <label for="said"><span>Things they've actually said</span><textarea id="said" placeholder="One per line. These show up word for word, and they help the companion sound right."></textarea></label>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3"><b>03</b> Chat history <small style="color:var(--dim);font-weight:400">optional</small></h2>
+    <p class="hint">Import a real conversation and the companion learns their voice from it, shares their real messages, and can search them. Accepted: a DiscordChatExporter export (HTML or JSON) or a WhatsApp "Export chat" text file (without media). For photos from Discord, export with "Download assets" and copy the export folder into <code>imports</code> by hand instead.</p>
+    <p class="note">Only import conversations you were part of, and think about how the other person would feel. A companion built from someone's messages is for you. Don't use it to pass as them to anyone else.</p>
+    <label class="check" for="consent"><input id="consent" type="checkbox"><span>These are my own conversations, and I won't use this companion to pass as this person to anyone else.</span></label>
+    <div><input id="file" type="file" accept=".html,.htm,.json,.txt" disabled aria-describedby="fileStatus"> </div>
+    <p class="status" id="fileStatus" role="status"></p>
+    <div class="imports" id="imports"></div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <details>
+      <summary id="s4">Things they say on their own</summary>
+      <p class="hint">The companion pops up with these between conversations. One per line. In "coming back", <code>{time}</code> becomes how long you were away.</p>
+      <div class="lines">
+        <label for="l-hello"><span>When it starts</span><textarea id="l-hello"></textarea></label>
+        <label for="l-back"><span>When you come back</span><textarea id="l-back"></textarea></label>
+        <label for="l-late"><span>Late at night</span><textarea id="l-late"></textarea></label>
+        <label for="l-idle"><span>Any time</span><textarea id="l-idle"></textarea></label>
+      </div>
+    </details>
+  </section>
+
+  <div class="bar">
+    <p class="status" id="saveStatus" role="status"></p>
+    <a href="/">Open the galaxy</a>
+    <button class="primary" id="save" type="button">Save</button>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var speakers={};
+function api(path,opts){return fetch(path,opts).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Request failed ("+r.status+")"));return j})})}
+function status(id,text,kind){var el=$(id);el.textContent=text;el.className="status"+(kind?" "+kind:"")}
+function lines(a){return (a||[]).join("\n")}
+function fill(p){$("user").value=p.user||"";$("name").value=p.name||"";$("aka").value=(p.alsoAnswersTo||[]).join(", ");
+ $("who").value=p.who||"";$("real").checked=!!p.realPerson;$("style").value=p.style||"";$("heart").value=p.heart||"";$("said").value=lines(p.said);
+ $("consent").checked=!!p.consent;$("file").disabled=!p.consent;
+ ["hello","back","late","idle"].forEach(function(k){$("l-"+k).value=lines((p.lines||{})[k])});
+ speakers=Object.assign({},p.speakers||{})}
+function showImports(list){var box=$("imports");box.innerHTML="";
+ list.forEach(function(x){var el=document.createElement("div");el.className="imp";
+  var head=document.createElement("div");head.textContent=x.file;
+  var sm=document.createElement("small");sm.textContent=x.format+" / "+x.messages.toLocaleString()+" messages";head.appendChild(document.createElement("br"));head.appendChild(sm);
+  var lab=document.createElement("label");var sp=document.createElement("span");sp.textContent="Which one is your companion?";var sel=document.createElement("select");
+  x.speakers.forEach(function(s){var o=document.createElement("option");o.value=s.id;o.textContent=s.name+" ("+s.count.toLocaleString()+" messages)";if(s.id===(speakers[x.file]||x.partner))o.selected=true;sel.appendChild(o)});
+  sel.onchange=function(){speakers[x.file]=sel.value};speakers[x.file]=speakers[x.file]||x.partner;
+  lab.appendChild(sp);lab.appendChild(sel);el.appendChild(head);el.appendChild(lab);box.appendChild(el)})}
+function gather(){var l={};["hello","back","late","idle"].forEach(function(k){l[k]=$("l-"+k).value});
+ return{user:$("user").value,name:$("name").value,alsoAnswersTo:$("aka").value,who:$("who").value,realPerson:$("real").checked,style:$("style").value,
+  heart:$("heart").value,said:$("said").value,consent:$("consent").checked,lines:l,speakers:speakers}}
+api("/api/persona").then(function(r){fill(r.persona);showImports(r.imports)}).catch(function(e){status("saveStatus","Could not load: "+e.message,"err")});
+$("consent").onchange=function(){$("file").disabled=!this.checked};
+$("save").onclick=function(){var b=this;b.disabled=true;status("saveStatus","Saving...");
+ api("/api/persona",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(gather())})
+ .then(function(r){fill(r.persona);showImports(r.imports);status("saveStatus","Saved. Your companion uses this from the next message.","ok")})
+ .catch(function(e){status("saveStatus","Not saved: "+e.message,"err")}).then(function(){b.disabled=false})};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var input=this;input.disabled=true;
+ status("fileStatus","Importing "+f.name+" ("+Math.round(f.size/1024/1024*10)/10+" MB)...");
+ api("/api/persona/upload?name="+encodeURIComponent(f.name),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f})
+ .then(function(r){showImports(r.imports);status("fileStatus","Imported. Check which speaker is your companion, then press Save.","ok")})
+ .catch(function(e){status("fileStatus",e.message,"err")}).then(function(){input.disabled=!$("consent").checked;input.value=""})};
+})();
+</script>
+</body>
+</html>

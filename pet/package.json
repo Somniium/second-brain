@@ -1,0 +1,13 @@
+{
+  "name": "second-brain-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The desktop companion for Second Brain",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.2.0"
+  }
+}
