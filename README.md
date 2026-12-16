@@ -210,7 +210,7 @@ The installer lands in `release/`. The app bundles this repository's hub from `a
 
 ## Credits
 
-[second-brain-black-hole](https://github.com/williamwasen/second-brain-black-hole) by William Wasen for the galaxy, [Ollama](https://ollama.com) for local models, [Electron](https://www.electronjs.org) for the desktop window, [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for Discord history, and [Claude Code](https://claude.com/claude-code) for every reply.
+[Ollama](https://ollama.com) for local models, [Electron](https://www.electronjs.org) for the desktop window, [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for Discord history, and [Claude Code](https://claude.com/claude-code) for every reply.
 
 ## License
 
