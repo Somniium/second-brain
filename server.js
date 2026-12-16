@@ -510,6 +510,112 @@ function createNote(body) {
   return "n" + sha(path.relative(NOTES, file));
 }
 
+// Overwrites an existing note with edited markdown. The previous text is kept in backups/notes first.
+function saveNote(body) {
+  const it = items.get(String(body.id || ""));
+  if (!it || it.kind !== "note") throw new Error("Only notes can be edited. Rescan if the note was moved.");
+  const file = path.resolve(it.src.file);
+  if (!file.startsWith(path.resolve(NOTES) + path.sep) || !fs.existsSync(file)) throw new Error("That note is gone. Rescan to refresh.");
+  const text = String(body.text == null ? "" : body.text).slice(0, 400000).replace(/\r\n/g, "\n");
+  if (!text.trim()) throw new Error("A note can't be empty. Delete the file instead if you want it gone.");
+  try {
+    const dir = path.join(ROOT, "backups", "notes", path.dirname(it.src.rel));
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    fs.copyFileSync(file, path.join(dir, path.basename(file, ".md") + "." + stamp + ".md"));
+  } catch (e) { console.warn("Could not back up the note: " + e.message); }
+  fs.writeFileSync(file, text.endsWith("\n") ? text : text + "\n", "utf8");
+  rescan();
+  return it.id;
+}
+
+/* ---------------- council: several AIs answer in parallel, one chairs ---------------- */
+// Runs one command-line tool with the prompt on stdin and resolves with its text, never rejecting.
+function councilAsk(cmd, label, prompt) {
+  return new Promise(resolve => {
+    let child;
+    try { child = spawn(cmd, { cwd: ROOT, shell: true, windowsHide: true, env: process.env }); }
+    catch (e) { return resolve({ name: label, error: "Could not start " + label + ": " + e.message }); }
+    let out = "", err = "", done = false;
+    const finish = r => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
+    const timer = setTimeout(() => { killTree(child); finish({ name: label, error: label + " took longer than 10 minutes." }); }, CHAT_TIMEOUT_MS);
+    child.stdout.on("data", d => { if (out.length < 2e6) out += d; });
+    child.stderr.on("data", d => { if (err.length < 2e5) err += d; });
+    child.on("error", e => finish({ name: label, error: "Could not start " + label + ": " + e.message }));
+    child.on("close", code => {
+      const text = stripAnsi(out).trim();
+      if (code === 0 && text) return finish({ name: label, text });
+      finish({ name: label, error: label + " exited with code " + code + ": " + stripAnsi(err).trim().split("\n").slice(-3).join(" ") });
+    });
+    child.stdin.on("error", () => {});
+    child.stdin.end(prompt);
+  });
+}
+
+// Members come from config.json "council": [{"name": "Claude", "command": "claude -p"}, ...]. Default: Claude and Codex.
+function councilMembers() {
+  const list = Array.isArray(config.council) && config.council.length ? config.council : [
+    { name: "Claude", command: CLI.claude },
+    { name: "Codex", command: CLI.codex }
+  ];
+  return list.filter(m => m && m.name && m.command).slice(0, 6);
+}
+
+async function council(body, res) {
+  if (!String(body.message || "").trim()) return json(res, 400, { error: "Empty message." });
+  const ask = buildPrompt(body) + "\n\nYou are one member of a council of AIs answering this independently. Give your answer, how confident you are, and what you might be missing.";
+  const members = await Promise.all(councilMembers().map(m => councilAsk(m.command, m.name, ask)));
+  const answered = members.filter(m => m.text);
+  if (!answered.length) return json(res, 502, { error: "No council member answered.\n" + members.map(m => m.error).join("\n"), members });
+  const chairPrompt = "You chair a council of AIs inside Second Brain. Several members answered the user's question independently. " +
+    "Weigh their reasoning (do not just count votes) and reply in plain markdown with: **Verdict** (the best answer), **Where they agreed**, " +
+    "**Where they split** (who said what, which side you take and why). Keep it tight.\n\nQuestion:\n" + String(body.message).slice(0, 20000) +
+    "\n\n" + members.map(m => "### " + m.name + "\n" + (m.text ? clip(m.text, 20000) : "(did not answer: " + m.error + ")")).join("\n\n");
+  const chair = answered.length === 1 ? { text: answered[0].text } : await councilAsk(config.councilChair || CLI.claude, "Chair", chairPrompt);
+  json(res, 200, { text: chair.text || answered.map(m => "**" + m.name + "**\n\n" + m.text).join("\n\n"), members });
+}
+
+/* ---------------- the Second Brain desktop app ---------------- */
+// Where the app installs. Override with "codeApp" in config.json.
+function codeAppPath() {
+  if (config.codeApp) return config.codeApp;
+  const local = process.env.LOCALAPPDATA || path.join(HOME, "AppData", "Local");
+  const candidates = [
+    path.join(local, "Programs", "second-brain", "Second Brain.exe"),
+    path.join(local, "Programs", "Second Brain", "Second Brain.exe")
+  ];
+  return candidates.find(p => fs.existsSync(p)) || candidates[0];
+}
+function openCodeApp(res) {
+  const exe = codeAppPath();
+  if (!fs.existsSync(exe)) return json(res, 404, { error: "The Second Brain app is not installed. Get the installer from the Releases page on GitHub, or set \"codeApp\" in config.json." });
+  try { spawn(exe, [], { detached: true, stdio: "ignore" }).unref(); } catch (e) { return json(res, 500, { error: e.message }); }
+  json(res, 200, { ok: true });
+}
+
+// Gives every agent in the desktop app this vault's tools (search, read, list, save notes), by adding
+// the vault server to the app's settings. Runs on start; set "vault": {"connectApp": false} to skip.
+function connectVaultToApp() {
+  if (config.vault && config.vault.connectApp === false) return;
+  const appHome = process.env.T3CODE_HOME || path.join(HOME, ".secondbrain");
+  const userdata = path.join(appHome, "userdata");
+  if (!fs.existsSync(userdata)) return;
+  const file = path.join(userdata, "settings.json");
+  let settings = {};
+  if (fs.existsSync(file)) {
+    try { settings = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { return console.warn("Vault: the app's settings.json is not valid JSON, so the vault was not connected."); }
+  }
+  const script = path.join(ROOT, "mcp", "vault-mcp.js");
+  const want = { command: process.execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: "1", SECOND_BRAIN_DIR: ROOT } };
+  const servers = settings.mcpServers && typeof settings.mcpServers === "object" ? settings.mcpServers : {};
+  const have = servers["second-brain-vault"];
+  const shape = have && (have.transport || have);
+  if (shape && shape.command === want.command && JSON.stringify(shape.args || []) === JSON.stringify(want.args)) return;
+  settings.mcpServers = Object.assign({}, servers, { "second-brain-vault": want });
+  try { fs.writeFileSync(file, JSON.stringify(settings, null, 2) + "\n", "utf8"); console.log("Vault: connected to the Second Brain app (agents can search and save notes)."); }
+  catch (e) { console.warn("Vault: could not update the app's settings: " + e.message); }
+}
+
 /* ---------------- hub: Claude Code and Codex ---------------- */
 function buildPrompt(body) {
   const parts = [
@@ -1028,6 +1134,8 @@ const server = http.createServer(async (req, res) => {
       if (!ALLOWED.has(origin.replace(/^http:\/\//, "")) || !/application\/json/.test(req.headers["content-type"] || "")) return json(res, 403, { error: "Forbidden." });
       const body = await readBody(req);
       if (url.pathname === "/api/chat") return chat(body, res);
+      if (url.pathname === "/api/council") return council(body, res);
+      if (url.pathname === "/api/code/open") return openCodeApp(res);
       if (url.pathname === "/api/pet/chat") return petChat(body, res);
       if (url.pathname === "/api/pet/voice") { voiceSet(!!body.enabled); return json(res, 200, voiceStatus()); }
       if (url.pathname === "/api/sync/claude") {
@@ -1046,6 +1154,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === "/api/persona") { const p = savePersona(body); return json(res, 200, { persona: p, imports: speakerList() }); }
       if (url.pathname === "/api/pet/name") return json(res, 200, { companion: renameCompanion(body.name) });
       if (url.pathname === "/api/note") { const id = createNote(body); return json(res, 200, { id }); }
+      if (url.pathname === "/api/note/save") { try { return json(res, 200, { id: saveNote(body) }); } catch (e) { return json(res, 400, { error: e.message }); } }
       return json(res, 404, { error: "Not found." });
     }
     if (req.method !== "GET") return json(res, 405, { error: "Method not allowed." });
@@ -1098,6 +1207,7 @@ server.listen(PORT, "127.0.0.1", () => {
   console.log("Notes folder: " + NOTES);
   console.log("Close this window to stop it.");
   if (config.companion && config.companion.voice) voiceStart();
+  connectVaultToApp();
   if (!process.env.NO_OPEN) {
     try {
       if (process.platform === "win32") spawn("cmd", ["/c", "start", "", url], { windowsHide: true, detached: true, stdio: "ignore" }).unref();

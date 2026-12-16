@@ -122,6 +122,9 @@ button{cursor:pointer}
 .src small{display:block;color:var(--ink-dim);font-size:11.5px;overflow-wrap:anywhere}
 #detail{max-height:55%}
 .doc{white-space:pre-wrap;overflow-wrap:anywhere;color:#d3d7e6;font-size:13px;margin:10px 0 14px}
+.editor textarea{display:block;width:100%;min-height:42vh;resize:vertical;margin:10px 0 8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:rgba(4,6,12,.7);color:var(--ink);font:12.5px/1.6 var(--mono);tab-size:2}
+.editor textarea:focus{outline:none;border-color:var(--ice)}
+.editor .row{display:flex;gap:8px;align-items:center;margin-bottom:12px}.editor .row small{flex:1;font-size:10.5px;color:var(--ink-dim)}
 .doc .h{font-family:var(--display);font-weight:500;color:var(--ink);font-size:15px}
 .doc a{color:var(--ice);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .turn{margin:10px 0;padding:8px 10px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;border:1px solid var(--line)}
@@ -201,7 +204,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;point
   <h1 id="hello">Hello.</h1>
   <p class="meta" id="today"></p>
   <p id="summary"></p>
-  <div class="row"><a class="btn" href="/setup.html" style="text-decoration:none">Companion setup</a><button class="btn" id="newBtn">New note</button><button class="btn" id="rescan" title="Reload notes, Claude Code and Codex sessions, and anything in the imports folder">Sync</button><button class="btn" id="syncClaude" title="Ask Claude to write notes for your recent Claude app chats">Sync Claude chats</button></div>
+  <div class="row"><a class="btn" href="/setup.html" style="text-decoration:none">Companion setup</a><button class="btn" id="newBtn">New note</button><button class="btn" id="rescan" title="Reload notes, Claude Code and Codex sessions, and anything in the imports folder">Sync</button><button class="btn" id="syncClaude" title="Ask Claude to write notes for your recent Claude app chats">Sync Claude chats</button><button class="btn" id="openApp" title="Open the Second Brain desktop app: coding agents and /council">Open app</button></div>
   <p class="meta" id="syncMsg" role="status" style="margin-top:-10px"></p>
   <div class="eyebrow">Recently updated</div>
   <ul class="recent" id="recent"></ul>
@@ -216,6 +219,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;point
       <strong>Hub</strong>
       <button class="tab" role="tab" aria-selected="true" data-ai="claude">Claude</button>
       <button class="tab" role="tab" aria-selected="false" data-ai="codex">Codex</button>
+      <button class="tab" role="tab" aria-selected="false" data-ai="council" title="Claude and Codex answer at the same time, then Claude gives one verdict">Council</button>
       <button class="tab" id="hubToggle" aria-label="Collapse hub">&#8211;</button>
     </div>
     <div class="hubbody">
@@ -472,8 +476,8 @@ function select(i,fly){selected=i;var d=$("detail"),token=++openToken;syncCtx();
  var tail='<div class="eyebrow">Linked ('+n.L.length+')</div><div class="links">'+
   (n.L.length?n.L.map(function(j){return '<button data-n="'+j+'">'+esc(nodes[j].title)+'</button>'}).join(""):'<span style="color:var(--ink-dim);font-size:12px">No links yet</span>')+'</div>';
  d.innerHTML=head+'<div class="doc">Loading&hellip;</div>'+tail;d.style.display="block";d.scrollTop=0;applyBoost();
- api("/api/note?id="+encodeURIComponent(n.id)).then(function(r){if(token!==openToken)return;var body;
-  if(r.text!=null)body='<div class="doc">'+(renderDoc(r.text)||"(empty note)")+'</div><div class="eyebrow" style="text-transform:none;letter-spacing:0">'+esc(r.path)+'</div>';
+ api("/api/note?id="+encodeURIComponent(n.id)).then(function(r){if(token!==openToken)return;var body;editText=r.text!=null&&r.kind==="note"?r.text:null;editing=false;
+  if(r.text!=null)body='<div class="doc">'+(renderDoc(r.text)||"(empty note)")+'</div><div class="eyebrow" style="text-transform:none;letter-spacing:0">'+esc(r.path)+'</div>'+(r.kind==="note"?'<div class="row" style="margin-bottom:14px"><button class="btn" data-edit="1">Edit note</button></div>':"");
   else body=r.messages.map(function(m){var who=m.name||(m.role==="user"?"You":n.kind==="codex"?"Codex":"Claude");
     var when=m.time?" / "+new Date(m.time).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"";
     var media=(m.atts||[]).map(function(a){return a.kind==="image"?'<img class="att" loading="lazy" src="'+esc(a.url)+'" alt="Photo">':'<a class="attl" href="'+esc(a.url)+'" target="_blank" rel="noopener">Open '+esc(a.kind)+'</a>'}).join("");
@@ -484,7 +488,31 @@ function select(i,fly){selected=i;var d=$("detail"),token=++openToken;syncCtx();
  if(fly){spinning=false;syncSpin();tmp.set(n.x,n.y,n.z).applyMatrix4(galaxy.matrixWorld);
   var th=Math.atan2(tmp.x,tmp.z),dth=th-cam.theta;dth=Math.atan2(Math.sin(dth),Math.cos(dth));
   tgt.theta=cam.theta+dth;tgt.rad=Math.min(tgt.rad,80)}}
-$("detail").addEventListener("click",function(e){var t=e.target;if(t.classList.contains("x"))select(-1);else if(t.dataset.n)select(+t.dataset.n,true)});
+$("detail").addEventListener("click",function(e){var t=e.target;if(t.dataset.edit){startEdit();return}if(t.classList.contains("x"))select(-1);else if(t.dataset.n)select(+t.dataset.n,true)});
+
+/* ---------- editing a note: raw markdown; Save writes the file and keeps the old text in backups/notes ---------- */
+var editText=null,editing=false;
+function startEdit(){if(selected<0||editText==null)return;var n=nodes[selected],d=$("detail"),doc=d.querySelector(".doc");if(!doc)return;
+ editing=true;var box=document.createElement("div");box.className="editor";
+ var area=document.createElement("textarea");area.value=editText;area.setAttribute("aria-label","Note text");
+ var row=document.createElement("div");row.className="row";
+ var hint=document.createElement("small");hint.textContent="Markdown. Link notes with [[Their title]]. Ctrl+S saves.";
+ var cancel=document.createElement("button");cancel.className="btn";cancel.type="button";cancel.textContent="Cancel";
+ var save=document.createElement("button");save.className="btn";save.type="button";save.textContent="Save";save.style.borderColor="var(--ice)";
+ row.appendChild(hint);row.appendChild(cancel);row.appendChild(save);box.appendChild(area);box.appendChild(row);
+ doc.replaceWith(box);var editBtn=d.querySelector("[data-edit]");if(editBtn)editBtn.parentNode.remove();
+ var original=editText;
+ function done(){editing=false;select(selected,false)}
+ function doSave(){if(area.value===original){done();return}save.disabled=true;save.textContent="Saving…";
+  api("/api/note/save",{id:n.id,text:area.value}).then(function(r){editing=false;location.hash=r.id;location.reload()})
+  .catch(function(err){save.disabled=false;save.textContent="Save";hint.textContent="Could not save: "+err.message})}
+ cancel.onclick=done;save.onclick=doSave;
+ area.addEventListener("keydown",function(e){e.stopPropagation();
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();doSave()}
+  if(e.key==="Tab"){e.preventDefault();area.setRangeText("  ",area.selectionStart,area.selectionEnd,"end")}});
+ area.addEventListener("input",function(){editing=area.value!==original});
+ area.focus()}
+window.addEventListener("beforeunload",function(e){if(editing)e.preventDefault()});
 
 /* ---------- pointer ---------- */
 var ptrs={},dragDist=0,pinch=0;
@@ -542,7 +570,7 @@ $("nnForm").addEventListener("submit",function(e){e.preventDefault();
  .catch(function(err){$("nnTitle").textContent="Could not save: "+err.message})});
 
 /* ---------- hub ---------- */
-var ai="claude",AI={claude:"Claude",codex:"Codex"},hist={claude:[],codex:[]},busy=false;
+var ai="claude",AI={claude:"Claude",codex:"Codex",council:"the council"},hist={claude:[],codex:[],council:[]},busy=false;
 function syncCtx(){var on=selected>=0;$("ctx").style.display=on?"flex":"none";if(on)$("ctxName").textContent="Attach: "+nodes[selected].title}
 function bubble(cls,text){var m=document.createElement("div");m.className="msg "+cls;m.textContent=text;$("log").appendChild(m);$("log").scrollTop=1e6;return m}
 function drawLog(){$("log").innerHTML="";
@@ -555,14 +583,15 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab[data-ai]"),function
  Array.prototype.forEach.call(document.querySelectorAll(".tab[data-ai]"),function(o){o.setAttribute("aria-selected",String(o===t))});
  $("say").placeholder="Message "+AI[ai];$("hub").classList.remove("closed");drawLog()}});
 $("hubToggle").onclick=function(){$("hub").classList.toggle("closed")};
+$("openApp").onclick=function(){var b=this;api("/api/code/open",{}).then(function(){$("syncMsg").textContent="Opening Second Brain. Type /council and a question there to ask every agent at once."},function(err){$("syncMsg").textContent=err.message})};
 if(window.innerWidth<=860)$("hub").classList.add("closed");
 drawLog();
 $("composer").addEventListener("submit",function(e){e.preventDefault();var v=$("say").value.trim();if(!v||busy)return;
  var to=ai,prior=hist[to].filter(function(m){return m.role!=="error"}).map(function(m){return{role:m.role,text:m.text}});
  var noteId=selected>=0&&$("ctxOn").checked?nodes[selected].id:null;
  $("say").value="";var um={role:"user",text:v};hist[to].push(um);if(ai===to)addTurn(um);
- busy=true;$("send").disabled=true;var wait=bubble("wait",AI[to]+" is working…");
- api("/api/chat",{ai:to,message:v,history:prior,noteId:noteId}).then(function(r){return{role:"assistant",text:r.text,q:v}},function(err){return{role:"error",text:err.message}})
+ busy=true;$("send").disabled=true;var wait=bubble("wait",to==="council"?"The council is thinking (Claude and Codex at once)…":AI[to]+" is working…");
+ api(to==="council"?"/api/council":"/api/chat",{ai:to,message:v,history:prior,noteId:noteId}).then(function(r){return{role:"assistant",text:r.text,q:v}},function(err){return{role:"error",text:err.message}})
  .then(function(m){busy=false;$("send").disabled=false;hist[to].push(m);if(wait.parentNode)wait.remove();if(ai===to)addTurn(m)})});
 
 /* ---------- loop ---------- */
