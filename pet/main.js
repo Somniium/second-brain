@@ -16,6 +16,18 @@ let W = SIZES.idle[0], H = SIZES.idle[1];
 
 let win = null, busy = false, stay = false, walking = false, dir = -1, phaseUntil = 0;
 
+// Where the companion was last dropped (its bottom-right corner), kept between runs.
+const SPOT_FILE = path.join(ROOT, "companion-position.json");
+let dragFrom = null;
+function savedSpot() {
+  try {
+    const s = JSON.parse(fs.readFileSync(SPOT_FILE, "utf8"));
+    const a = screen.getDisplayNearestPoint({ x: s.r - 40, y: s.b - 40 }).workArea;
+    if (s.r - W >= a.x - 4 && s.r <= a.x + a.width + 4 && s.b - H >= a.y - 4 && s.b <= a.y + a.height + 4) return { x: s.r - W, y: s.b - H };
+  } catch (e) {}
+  return null;
+}
+
 function ensureServer(done) {
   http.get(ORIGIN + "/api/pet/line", r => { r.resume(); done(); }).on("error", () => {
     process.env.NO_OPEN = "1"; process.env.SB_EMBEDDED = "1";
@@ -25,9 +37,9 @@ function ensureServer(done) {
 }
 
 function create() {
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = screen.getPrimaryDisplay().workArea, spot = savedSpot();
   win = new BrowserWindow({
-    width: W, height: H, x: area.x + area.width - W - 24, y: area.y + area.height - H,
+    width: W, height: H, x: spot ? spot.x : area.x + area.width - W - 24, y: spot ? spot.y : area.y + area.height - H,
     frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
     alwaysOnTop: true, title: "Companion",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false }
@@ -49,7 +61,7 @@ function tick() {
     phaseUntil = now + (walking ? 4000 + Math.random() * 7000 : 15000 + Math.random() * 45000);
     if (walking && Math.random() < 0.5) dir = -dir;
   }
-  const move = walking && !busy && !stay;
+  const move = walking && !busy && !stay && !dragFrom;
   if (move) {
     const [x, y] = win.getPosition();
     const area = screen.getDisplayMatching(win.getBounds()).workArea;
@@ -71,6 +83,20 @@ function watchIdle() {
 }
 
 ipcMain.on("pet-busy", (e, v) => { busy = v; });
+// Dragging: the page sends how far the mouse has moved since the grab, and the window follows, kept on screen.
+ipcMain.on("pet-drag-start", () => { if (win && !win.isDestroyed()) dragFrom = win.getBounds(); });
+ipcMain.on("pet-drag", (e, dx, dy) => {
+  if (!win || win.isDestroyed() || !dragFrom) return;
+  let x = Math.round(dragFrom.x + (Number(dx) || 0)), y = Math.round(dragFrom.y + (Number(dy) || 0));
+  const area = screen.getDisplayNearestPoint({ x: x + W - 60, y: y + H - 60 }).workArea;
+  x = Math.max(area.x - W + 130, Math.min(x, area.x + area.width - W)); y = Math.max(area.y - H + 130, Math.min(y, area.y + area.height - H));
+  win.setBounds({ x, y, width: W, height: H });
+});
+ipcMain.on("pet-drag-end", () => {
+  if (!win || win.isDestroyed() || !dragFrom) return;
+  dragFrom = null; const b = win.getBounds();
+  try { fs.writeFileSync(SPOT_FILE, JSON.stringify({ r: b.x + b.width, b: b.y + b.height })); } catch (err) {}
+});
 // The window is only as big as what it is showing, so the rest of the desktop stays clickable. Its corner stays put.
 ipcMain.on("pet-size", (e, mode) => {
   if (!win || win.isDestroyed() || !SIZES[mode]) return;

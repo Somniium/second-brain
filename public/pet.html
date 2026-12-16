@@ -26,8 +26,13 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-app-region:no-drag}
 .lid{transform-origin:center;transform-box:fill-box;animation:blink 5.2s infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
-#menu{position:absolute;right:-8px;top:-4px;display:none;flex-direction:column;gap:4px}
-#stage:hover #menu,#menu:focus-within{display:flex}
+/* options: a box that opens beside the companion on right-click, never over its face */
+#menu{position:absolute;right:114px;bottom:2px;display:none;flex-direction:column;gap:3px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);
+ box-shadow:0 0 0 1px rgba(8,10,24,.9),0 8px 22px rgba(110,90,255,.4);-webkit-app-region:no-drag}
+#menu.open{display:flex}
+#buddy{cursor:grab;touch-action:none}
+body.dragging #buddy{cursor:grabbing;animation:none}
+#menu button{text-align:left}
 #menu button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11px;white-space:nowrap}
 #menu button[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
 
@@ -122,11 +127,26 @@ var quiet=false;try{quiet=localStorage.getItem("companion-quiet")==="1"}catch(e)
 function setQuiet(v){quiet=v;$("quiet").setAttribute("aria-pressed",String(v));try{localStorage.setItem("companion-quiet",v?"1":"0")}catch(e){}}
 setQuiet(quiet);
 function busy(v){if(host)host.busy(v)}
+/* ---- dragging: hold the left button on the companion and move it anywhere on the desktop ---- */
+(function(){var j=$("buddy"),grab=null,dragged=false;
+ j.addEventListener("pointerdown",function(e){if(e.button!==0||!host||!host.drag)return;grab={x:e.screenX,y:e.screenY,id:e.pointerId,on:false};dragged=false;j.setPointerCapture(e.pointerId)});
+ j.addEventListener("pointermove",function(e){if(!grab||e.pointerId!==grab.id)return;var dx=e.screenX-grab.x,dy=e.screenY-grab.y;
+  if(!grab.on){if(Math.abs(dx)+Math.abs(dy)<6)return;grab.on=true;dragged=true;menuOpen(false);host.dragStart();document.body.classList.add("dragging")}
+  host.drag(dx,dy)});
+ function drop(e){if(!grab||e.pointerId!==grab.id)return;if(grab.on){host.dragEnd();document.body.classList.remove("dragging")}grab=null}
+ j.addEventListener("pointerup",drop);j.addEventListener("pointercancel",drop);j.addEventListener("lostpointercapture",drop);
+ $("stage").addEventListener("click",function(e){if(dragged){dragged=false;e.stopPropagation();e.preventDefault()}},true)})();
+/* ---- right-click box ---- */
+function menuOpen(v){$("menu").classList.toggle("open",v);if(v)busy(true);else if(!chatOpen&&$("bubble").style.display!=="block")busy(false)}
+document.addEventListener("contextmenu",function(e){e.preventDefault();if(e.target.closest("#stage"))menuOpen(!$("menu").classList.contains("open"))});
+document.addEventListener("click",function(e){if($("menu").classList.contains("open")&&(!e.target.closest("#menu")||e.target.closest("#menu button")))menuOpen(false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")menuOpen(false)});
+window.addEventListener("blur",function(){menuOpen(false)});
 function hide(){$("bubble").style.display="none";clearTimeout(hideTimer);if(!chatOpen)busy(false);size()}
 function show(text,meta,canOpen){$("words").textContent=text;$("meta").textContent=meta;$("openDay").style.display=canOpen?"":"none";$("another").style.display=canOpen?"":"none";
  if(chatOpen)return;$("bubble").style.display="block";busy(true);size();clearTimeout(hideTimer);hideTimer=setTimeout(hide,SHOW_MS)}
 function speak(){fetch("/api/pet/line").then(function(r){return r.json()}).then(function(r){current=r.line;
-  if(!current){if(!r.setUp)return show("i don't have a personality yet. hover me and pick Setup.","",false);return say("idle")}
+  if(!current){if(!r.setUp)return show("i don't have a personality yet. right-click me and pick Setup.","",false);return say("idle")}
   var when=new Date(current.date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
   show("“"+current.text+"”",current.author+" / "+when+(current.onThisDay?" / on this day":""),true)})
  .catch(function(){show("I can't reach Second Brain right now. Is it still running?","",false)})}

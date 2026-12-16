@@ -31,7 +31,9 @@ The galaxy is for looking. The companion is for asking.
 - **The hub** sends a message to Claude or Codex through their CLIs, with the selected star attached as context, and saves any reply as a note.
 - **Sync Claude chats** opens the Claude app with a request to summarize your recent chats into notes, since those live on Anthropic's servers rather than on your disk.
 
-The black hole is a ray-marched Schwarzschild metric with a Doppler-beamed accretion disk, drawn in a single fragment shader.
+- **A Home panel** with what changed, recently updated pages, where everything comes from, and small charts of your activity. Note headings (`##`) show as small "idea" lights around their star.
+
+The galaxy view is adapted from [second-brain-black-hole](https://github.com/williamwasen/second-brain-black-hole) by William Wasen (MIT).
 
 ### Notes
 
@@ -51,6 +53,7 @@ Ask several AIs the same question at once and get one answer back.
 <img src="docs/companion.png" alt="The companion's chat window above a small bunny on the desktop" width="300" align="right">
 
 - **A small always-on-top window** that strolls along the bottom of your screen, pops up with a line now and then, and notices when you've been away.
+- **Drag it anywhere** on your desktop; it remembers the spot. **Right-click** it for its options: text, setup, voice, permissions, the galaxy, quiet, stay and close.
 - **Text it** like you'd text a person. It answers in short messages in the voice you set up.
 - **It remembers.** It saves facts you tell it, keeps a running summary of your conversations, and searches your whole Second Brain before answering, so it can bring up things from weeks ago.
 - **Voice wake phrases.** "Hey Sam" or "rise and shine Sam, how's it going" opens the chat with what you said. This uses the speech recognizer built into Windows, and nothing is recorded.
@@ -145,7 +148,7 @@ A model around 8B needs about 6 GB of graphics memory to run smoothly.
 
 ```
  notes/*.md ──────────┐
- ~/.claude/projects ──┤                       ┌──> galaxy (public/index.html, three.js)
+ ~/.claude/projects ──┤                       ┌──> galaxy (public/index.html)
  ~/.codex/sessions ───┼──> server.js ─────────┤
  imports/ (chats) ────┘    127.0.0.1:4173     └──> companion (public/pet.html in an Electron window)
                               │
@@ -207,7 +210,7 @@ The installer lands in `release/`. The app bundles this repository's hub from `a
 
 ## Credits
 
-[three.js](https://threejs.org) for the galaxy, [Ollama](https://ollama.com) for local models, [Electron](https://www.electronjs.org) for the desktop window, [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for Discord history, and [Claude Code](https://claude.com/claude-code) for every reply.
+[second-brain-black-hole](https://github.com/williamwasen/second-brain-black-hole) by William Wasen for the galaxy, [Ollama](https://ollama.com) for local models, [Electron](https://www.electronjs.org) for the desktop window, [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for Discord history, and [Claude Code](https://claude.com/claude-code) for every reply.
 
 ## License
 

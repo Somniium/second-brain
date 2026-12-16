@@ -14,3 +14,7 @@ imports/*
 pet/node_modules/
 *.log
 *.part
+
+# Companion window position, note backups
+companion-position.json
+backups/

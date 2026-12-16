@@ -473,11 +473,22 @@ function rescan() {
   return all;
 }
 
+// Section headings (## and ###) of a note, drawn as small "idea" lights around its star.
+function noteIdeas(text) {
+  const out = []; let fence = false;
+  for (const line of String(text || "").split(/\r?\n/)) {
+    if (/^\s*```/.test(line)) { fence = !fence; continue; }
+    const m = !fence && line.match(/^#{2,3}\s+(.*)$/);
+    if (m) out.push(m[1].replace(/[*_`]/g, "").trim().slice(0, 80) || "Section");
+  }
+  return out;
+}
+
 function graph() {
   const all = rescan();
   return {
     name: readPersona().user, companion: COMPANION, setUp: readPersona().setUp, sources,
-    nodes: all.map(it => ({ id: it.id, kind: it.kind, group: it.group, title: it.title, date: it.date, links: it.links, project: it.project || "", count: it.count || 0, t: it.t == null ? null : it.t }))
+    nodes: all.map(it => ({ id: it.id, kind: it.kind, group: it.group, title: it.title, date: it.date, links: it.links, project: it.project || "", count: it.count || 0, t: it.t == null ? null : it.t, ideas: it.kind === "note" ? noteIdeas(it.text) : undefined }))
   };
 }
 
@@ -1159,6 +1170,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method !== "GET") return json(res, 405, { error: "Method not allowed." });
     if (url.pathname === "/api/graph") return json(res, 200, graph());
+    if (url.pathname === "/api/pet/memory") { const st = readJson(STORY_FILE, null); return json(res, 200, { companion: COMPANION, facts: readMemory(), story: (st && st.text) || "", texts: readChatLog().filter(m => m.role !== "sys").length, archived: 0, diary: null }); }
     if (url.pathname === "/api/persona") return json(res, 200, { persona: readPersona(), imports: speakerList() });
     if (url.pathname === "/api/search") return json(res, 200, { results: search(url.searchParams.get("q")) });
     if (url.pathname === "/api/pet/line") { if (!items.size) rescan(); return json(res, 200, { companion: COMPANION, setUp: readPersona().setUp, line: petLine() }); }
