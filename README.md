@@ -33,8 +33,6 @@ The galaxy is for looking. The companion is for asking.
 
 - **A Home panel** with what changed, recently updated pages, where everything comes from, and small charts of your activity. Note headings (`##`) show as small "idea" lights around their star.
 
-The galaxy view is adapted from [second-brain-black-hole](https://github.com/williamwasen/second-brain-black-hole) by William Wasen (MIT).
-
 ### Notes
 
 - **Write notes in the galaxy** with **New note**, or edit any note in place: open its star and press **Edit note**. Saving keeps the previous version in `backups/notes`.
